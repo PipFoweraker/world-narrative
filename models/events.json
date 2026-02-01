@@ -1,0 +1,212 @@
+{
+  "events": [
+    {
+      "id": "being_born",
+      "name": "be born",
+      "category": "milestone",
+      "template": "{person} in {location} is about to {name}",
+      "global_rate_per_year": 385000000,
+      "rate_sources": [
+        {
+          "description": "UN World Population Prospects - approximately 385 million births per year globally (2024 estimate)",
+          "url": "https://population.un.org/wpp/"
+        }
+      ],
+      "rate_notes": "UN estimates ~385M births/year. Rate declining slightly year-over-year but stable at this order of magnitude.",
+      "rate_confidence": "high",
+      "age_range": null,
+      "geographic_weights": {
+        "method": "birth_rate_weighted",
+        "overrides": {}
+      }
+    },
+    {
+      "id": "getting_married",
+      "name": "get married",
+      "category": "milestone",
+      "template": "{person} in {location} is about to {name}",
+      "global_rate_per_year": 54000000,
+      "rate_sources": [
+        {
+          "description": "UN Demographic Yearbook - estimated ~54 million marriages per year globally",
+          "url": "https://unstats.un.org/unsd/demographic-social/products/dyb/"
+        }
+      ],
+      "rate_notes": "Rough estimate from UN data. Varies enormously by country. Many countries undercount due to unregistered marriages.",
+      "rate_confidence": "medium",
+      "age_range": [18, 70],
+      "geographic_weights": {
+        "method": "population_proportional",
+        "overrides": {}
+      }
+    },
+    {
+      "id": "first_day_new_job",
+      "name": "start {their} first day at a new job",
+      "category": "milestone",
+      "template": "{person} in {location} is about to {name}",
+      "global_rate_per_year": 500000000,
+      "rate_sources": [
+        {
+          "description": "ILO global employment data - ~3.3 billion employed, average tenure ~6.5 years gives ~500M job starts/year",
+          "url": "https://www.ilo.org/global/statistics-and-databases/"
+        }
+      ],
+      "rate_notes": "Derived: ~3.3B employed globally, average job tenure varies widely (2-10 years by country). Using ~6.5 year average tenure gives ~500M new job starts/year. Likely an undercount since informal economy has higher turnover.",
+      "rate_confidence": "low",
+      "age_range": [15, 70],
+      "geographic_weights": {
+        "method": "population_proportional",
+        "overrides": {}
+      }
+    },
+    {
+      "id": "drivers_license_test",
+      "name": "sit a driving license test",
+      "category": "milestone",
+      "template": "{person} in {location} is about to {name}",
+      "global_rate_per_year": 150000000,
+      "rate_sources": [
+        {
+          "description": "Derived from country-level licensing statistics. ~1.4B licensed drivers globally, average licensing age ~20, global population reaching driving age ~130M/year, plus retests and late learners.",
+          "url": "https://www.statista.com/statistics/registered-vehicles-worldwide/"
+        }
+      ],
+      "rate_notes": "Rough derivation: ~130M people reach driving age yearly, ~60% attempt a test in motorized countries, many take 2+ attempts. Plus late learners and renewals requiring retests in some jurisdictions. 150M is a rough central estimate.",
+      "rate_confidence": "low",
+      "age_range": [16, 65],
+      "geographic_weights": {
+        "method": "population_proportional",
+        "overrides": {
+          "notes": "Heavily skewed toward countries with high car ownership. Sub-Saharan Africa and parts of South Asia underrepresented."
+        }
+      }
+    },
+    {
+      "id": "moving_to_new_city",
+      "name": "move to a new city",
+      "category": "life_change",
+      "template": "{person} in {location} is about to {name}",
+      "global_rate_per_year": 250000000,
+      "rate_sources": [
+        {
+          "description": "UN internal migration estimates and urbanization data",
+          "url": "https://www.un.org/development/desa/pd/content/international-migration-1"
+        }
+      ],
+      "rate_notes": "Very rough. Internal migration data is sparse for most countries. US alone has ~40M moves/year (~13% of population). Applying a conservative ~3% intercity move rate to global urban population (~4.4B) gives ~130M, but developing world urbanization adds substantially. 250M is a speculative but defensible estimate.",
+      "rate_confidence": "low",
+      "age_range": [18, 65],
+      "geographic_weights": {
+        "method": "population_proportional",
+        "overrides": {}
+      }
+    },
+    {
+      "id": "laughing_until_crying",
+      "name": "laugh so hard {they} cry",
+      "category": "moment",
+      "template": "{person} in {location} is about to {name}",
+      "global_rate_per_year": 8000000000,
+      "rate_sources": [
+        {
+          "description": "No direct studies. Estimated from informal surveys suggesting this happens a few times per month for many people.",
+          "url": null
+        }
+      ],
+      "rate_notes": "Pure estimation. If ~50% of people experience this once per month on average, that's ~4B * 12 = 48B instances/year. If only 10% of adults experience it ~once/month, ~8B/year. Very uncertain. Using conservative end.",
+      "rate_confidence": "speculative",
+      "age_range": [5, 90],
+      "geographic_weights": {
+        "method": "population_proportional",
+        "overrides": {}
+      }
+    },
+    {
+      "id": "mistaken_wave",
+      "name": "wave at someone who was waving at someone else",
+      "category": "moment",
+      "template": "{person} in {location} is about to {name}",
+      "global_rate_per_year": 500000000,
+      "rate_sources": [
+        {
+          "description": "No studies. Purely speculative frequency estimate.",
+          "url": null
+        }
+      ],
+      "rate_notes": "Speculative. Requires being in a social/public setting and misreading a wave. Maybe happens to an average person once every few years? ~8B people, if 1 in 16 experience this per year: ~500M. Could easily be off by 5x in either direction.",
+      "rate_confidence": "speculative",
+      "age_range": [8, 80],
+      "geographic_weights": {
+        "method": "population_proportional",
+        "overrides": {}
+      }
+    },
+    {
+      "id": "hearing_future_favourite_song",
+      "name": "hear a song that will become {their} favourite",
+      "category": "moment",
+      "template": "{person} in {location} is about to {name} for the first time",
+      "global_rate_per_year": 2000000000,
+      "rate_sources": [
+        {
+          "description": "No direct data. Derived from music consumption patterns and the frequency of strong musical preference formation.",
+          "url": null
+        }
+      ],
+      "rate_notes": "Speculative. Spotify alone has ~600M users hearing ~30 tracks/day. If 1 in 10,000 listens produces a new favourite, that's ~650M/year from Spotify alone. Adding radio, social media, live music, and non-streaming populations globally, 2B/year is a rough guess. Definition of 'favourite' is subjective and drives huge uncertainty.",
+      "rate_confidence": "speculative",
+      "age_range": [5, 80],
+      "geographic_weights": {
+        "method": "population_proportional",
+        "overrides": {}
+      }
+    }
+  ],
+  "locations": [
+    { "city": "Tokyo", "country": "Japan", "weight": 37.4 },
+    { "city": "Delhi", "country": "India", "weight": 32.9 },
+    { "city": "Shanghai", "country": "China", "weight": 29.2 },
+    { "city": "São Paulo", "country": "Brazil", "weight": 22.4 },
+    { "city": "Mexico City", "country": "Mexico", "weight": 21.8 },
+    { "city": "Cairo", "country": "Egypt", "weight": 21.3 },
+    { "city": "Mumbai", "country": "India", "weight": 21.3 },
+    { "city": "Beijing", "country": "China", "weight": 21.0 },
+    { "city": "Dhaka", "country": "Bangladesh", "weight": 23.2 },
+    { "city": "Osaka", "country": "Japan", "weight": 19.1 },
+    { "city": "New York", "country": "United States", "weight": 18.8 },
+    { "city": "Karachi", "country": "Pakistan", "weight": 16.8 },
+    { "city": "Buenos Aires", "country": "Argentina", "weight": 15.5 },
+    { "city": "Istanbul", "country": "Turkey", "weight": 15.6 },
+    { "city": "Kolkata", "country": "India", "weight": 15.1 },
+    { "city": "Lagos", "country": "Nigeria", "weight": 15.9 },
+    { "city": "Kinshasa", "country": "DR Congo", "weight": 17.1 },
+    { "city": "Manila", "country": "Philippines", "weight": 14.4 },
+    { "city": "Rio de Janeiro", "country": "Brazil", "weight": 13.6 },
+    { "city": "Guangzhou", "country": "China", "weight": 13.9 },
+    { "city": "Lahore", "country": "Pakistan", "weight": 13.5 },
+    { "city": "Moscow", "country": "Russia", "weight": 12.7 },
+    { "city": "Shenzhen", "country": "China", "weight": 12.9 },
+    { "city": "Bangalore", "country": "India", "weight": 13.2 },
+    { "city": "Paris", "country": "France", "weight": 11.1 },
+    { "city": "Jakarta", "country": "Indonesia", "weight": 11.2 },
+    { "city": "London", "country": "United Kingdom", "weight": 9.5 },
+    { "city": "Lima", "country": "Peru", "weight": 10.9 },
+    { "city": "Bangkok", "country": "Thailand", "weight": 11.1 },
+    { "city": "Nairobi", "country": "Kenya", "weight": 5.3 },
+    { "city": "Johannesburg", "country": "South Africa", "weight": 6.1 },
+    { "city": "Berlin", "country": "Germany", "weight": 3.7 },
+    { "city": "Madrid", "country": "Spain", "weight": 6.8 },
+    { "city": "Toronto", "country": "Canada", "weight": 6.3 },
+    { "city": "Sydney", "country": "Australia", "weight": 5.4 },
+    { "city": "Seoul", "country": "South Korea", "weight": 9.9 },
+    { "city": "Bogotá", "country": "Colombia", "weight": 11.3 },
+    { "city": "Tehran", "country": "Iran", "weight": 9.5 },
+    { "city": "Hanoi", "country": "Vietnam", "weight": 8.5 },
+    { "city": "Addis Ababa", "country": "Ethiopia", "weight": 5.5 }
+  ],
+  "locations_meta": {
+    "source": "Approximate metro area populations in millions, used as sampling weights",
+    "note": "Curated starter list of 40 world cities. Weights are rough metro-area populations. Expand later with full dataset filtered to cities >100k."
+  }
+}

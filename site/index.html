@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Right Now</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0f;
+    color: #c8c8d0;
+    font-family: Georgia, 'Times New Roman', serif;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* --- narrative area --- */
+
+  #narrative {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    overflow: hidden;
+  }
+
+  .event {
+    position: absolute;
+    font-size: 1.3rem;
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* stream layout: centered column */
+  body.layout-stream .event {
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    white-space: normal;
+    max-width: 38rem;
+  }
+
+  /* columns layout */
+  body.layout-columns .event {
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* scatter layout */
+  body.layout-scatter .event {
+    white-space: normal;
+    max-width: 30rem;
+  }
+
+  .location { color: #8a9ab5; }
+  .action   { color: #d4c5a0; }
+  .person   { color: #b5a08a; }
+
+  /* --- frequency sidebar --- */
+
+  #freq-panel {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 22rem;
+    background: rgba(10, 10, 15, 0.92);
+    border-right: 1px solid #1a1a25;
+    padding: 1.5rem 1.2rem;
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: #666;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    overflow-y: auto;
+    z-index: 10;
+  }
+
+  body.freq-open #freq-panel {
+    transform: translateX(0);
+  }
+
+  #freq-panel h3 {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #444;
+    margin-bottom: 1rem;
+    font-weight: normal;
+  }
+
+  .freq-row {
+    margin-bottom: 0.7rem;
+  }
+
+  .freq-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.2rem;
+    color: #555;
+    transition: color 0.3s;
+  }
+
+  .freq-row.on-screen .freq-label {
+    color: #c8c8d0;
+  }
+
+  .freq-bar-bg {
+    height: 4px;
+    background: #1a1a25;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .freq-bar {
+    height: 100%;
+    background: #2a3a55;
+    border-radius: 2px;
+    transition: width 0.3s, background 0.3s;
+  }
+
+  .freq-row.on-screen .freq-bar {
+    background: #5a7aaa;
+  }
+
+  .freq-confidence {
+    font-size: 0.6rem;
+    color: #444;
+  }
+
+  /* --- about overlay --- */
+
+  #about-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(10, 10, 15, 0.95);
+    z-index: 100;
+    display: none;
+    overflow-y: auto;
+    padding: 3rem;
+  }
+
+  body.about-open #about-overlay {
+    display: flex;
+    justify-content: center;
+  }
+
+  #about-content {
+    max-width: 42rem;
+    font-family: Georgia, serif;
+    color: #aaa;
+    line-height: 1.8;
+    font-size: 1rem;
+  }
+
+  #about-content h1 { font-size: 1.6rem; color: #c8c8d0; margin: 1.5rem 0 0.5rem; font-weight: normal; }
+  #about-content h2 { font-size: 1.15rem; color: #8a9ab5; margin: 1.5rem 0 0.5rem; font-weight: normal; }
+  #about-content p { margin: 0.6rem 0; }
+  #about-content code { font-family: monospace; background: #1a1a25; padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.9em; }
+  #about-content pre { background: #111118; padding: 0.8rem 1rem; border-radius: 4px; margin: 0.6rem 0; overflow-x: auto; }
+  #about-content pre code { background: none; padding: 0; }
+  #about-content table { border-collapse: collapse; margin: 0.6rem 0; width: 100%; }
+  #about-content th, #about-content td { text-align: left; padding: 0.35rem 0.8rem; border-bottom: 1px solid #1a1a25; font-size: 0.9rem; }
+  #about-content th { color: #666; font-weight: normal; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  #about-content ul, #about-content ol { padding-left: 1.5rem; margin: 0.4rem 0; }
+  #about-content li { margin: 0.2rem 0; }
+
+  #about-close {
+    position: fixed;
+    top: 1rem;
+    right: 1.5rem;
+    color: #555;
+    font-family: monospace;
+    font-size: 0.8rem;
+    cursor: pointer;
+    z-index: 101;
+    display: none;
+  }
+
+  body.about-open #about-close {
+    display: block;
+  }
+
+  /* --- status bar --- */
+
+  #status {
+    position: fixed;
+    bottom: 1.2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.75rem;
+    color: #333;
+    font-family: monospace;
+    transition: bottom 0.3s ease;
+    z-index: 5;
+  }
+
+  body.debug-open #status {
+    bottom: 13rem;
+  }
+
+  /* --- debug panel --- */
+
+  #debug {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #111118;
+    border-top: 1px solid #2a2a35;
+    padding: 0.8rem 1.2rem;
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: #888;
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+    max-height: 12rem;
+    overflow-y: auto;
+    z-index: 20;
+  }
+
+  body.debug-open #debug {
+    transform: translateY(0);
+  }
+
+  #debug h3 {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+    margin-bottom: 0.5rem;
+    font-weight: normal;
+  }
+
+  .debug-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .debug-row label {
+    color: #666;
+    font-size: 0.7rem;
+    min-width: 5rem;
+  }
+
+  .dbtn {
+    background: #1a1a25;
+    border: 1px solid #2a2a35;
+    color: #888;
+    padding: 0.25rem 0.6rem;
+    font-family: monospace;
+    font-size: 0.75rem;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.15s;
+  }
+
+  .dbtn:hover {
+    border-color: #444;
+    color: #aaa;
+  }
+
+  .dbtn.active {
+    border-color: #5a6a8a;
+    color: #8a9ab5;
+    background: #1a1a2a;
+  }
+
+  #debug-info {
+    color: #555;
+    font-size: 0.7rem;
+    margin-top: 0.3rem;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body class="layout-stream">
+
+<div id="narrative"></div>
+
+<div id="freq-panel">
+  <h3>frequency (events/sec globally)</h3>
+  <div id="freq-bars"></div>
+</div>
+
+<div id="about-overlay">
+  <div id="about-content"></div>
+</div>
+<div id="about-close">? to close</div>
+
+<div id="status">loading...</div>
+
+<div id="debug">
+  <div class="debug-row">
+    <label>timing</label>
+    <button class="dbtn active" data-timing="fixed">fixed</button>
+    <button class="dbtn" data-timing="proportional">proportional</button>
+    <button class="dbtn" data-timing="realtime">realtime</button>
+  </div>
+  <div class="debug-row">
+    <label>selection</label>
+    <button class="dbtn active" data-selection="rate_weighted">rate-weighted</button>
+    <button class="dbtn" data-selection="uniform">uniform</button>
+    <button class="dbtn" data-selection="round_robin">round-robin</button>
+  </div>
+  <div class="debug-row">
+    <label>layout</label>
+    <button class="dbtn active" data-layout="stream">stream</button>
+    <button class="dbtn" data-layout="columns">columns</button>
+    <button class="dbtn" data-layout="scatter">scatter</button>
+  </div>
+  <div class="debug-row">
+    <label>scroll</label>
+    <button class="dbtn" data-speed="fast">fast</button>
+    <button class="dbtn active" data-speed="medium">medium</button>
+    <button class="dbtn" data-speed="slow">slow</button>
+  </div>
+  <div id="debug-info"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const EVENTS_URL = '../models/events.json';
+  const README_URL = '../README.md';
+  const SECONDS_PER_YEAR = 365.25 * 24 * 3600;
+
+  const FIXED_INTERVAL_MS = 3500;
+  const PROPORTIONAL_SLOWEST_MS = 12000;
+  const REALTIME_MIN_MS = 400;
+  const REALTIME_MAX_MS = 20000;
+
+  const SCROLL_DURATIONS = { fast: 10, medium: 18, slow: 30 };
+
+  let events = [];
+  let locations = [];
+  let totalRatePerSecond = 0;
+
+  let timingMode = 'fixed';
+  let selectionMode = 'rate_weighted';
+  let layoutMode = 'stream';
+  let scrollSpeed = 'medium';
+  let roundRobinIndex = 0;
+  let columnIndex = 0;
+  let pendingTimeout = null;
+
+  // Track which event IDs are currently visible on screen (element count per id).
+  const visibleCounts = {};
+
+  // --- utilities ---
+
+  function randInt(lo, hi) {
+    return lo + Math.floor(Math.random() * (hi - lo + 1));
+  }
+
+  function weightedRandom(items, weightFn) {
+    const total = items.reduce((s, item) => s + weightFn(item), 0);
+    let r = Math.random() * total;
+    for (const item of items) {
+      r -= weightFn(item);
+      if (r <= 0) return item;
+    }
+    return items[items.length - 1];
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  // --- demographics ---
+
+  function generatePerson(event) {
+    // No demographics for events without age_range (e.g. birth)
+    if (!event.age_range) {
+      return { text: 'Someone', they: 'they', their: 'their', them: 'them' };
+    }
+
+    // Vary specificity: 0 = bare, 1 = age, 2 = age+gender, 3 = age+gender+detail
+    const level = Math.floor(Math.random() * 4);
+
+    if (level === 0) {
+      return { text: 'Someone', they: 'they', their: 'their', them: 'them' };
+    }
+
+    const age = randInt(event.age_range[0], event.age_range[1]);
+
+    if (level === 1) {
+      return { text: `A ${age}-year-old`, they: 'they', their: 'their', them: 'them' };
+    }
+
+    const gender = Math.random() < 0.5 ? 'woman' : 'man';
+    const pronouns = gender === 'woman'
+      ? { they: 'she', their: 'her', them: 'her' }
+      : { they: 'he', their: 'his', them: 'him' };
+
+    if (level === 2) {
+      return { text: `A ${age}-year-old ${gender}`, ...pronouns };
+    }
+
+    // Level 3: with life detail
+    const detail = pickLifeDetail(age, gender);
+    return { text: `A ${age}-year-old ${gender}${detail}`, ...pronouns };
+  }
+
+  function pickLifeDetail(age, gender) {
+    let pool;
+    if (age <= 12) {
+      pool = [
+        ' who wants to be an astronaut',
+        ' still half asleep',
+        ' with their whole life ahead of them',
+        ' who just lost a tooth',
+      ];
+    } else if (age <= 19) {
+      pool = [
+        ' about to finish school',
+        ' who plays guitar',
+        ' who hasn\'t decided what to study yet',
+        ' in love for the first time',
+      ];
+    } else if (age <= 28) {
+      pool = [
+        ' who just moved out of home',
+        ' studying medicine',
+        ' working nights',
+        ' sharing a flat with strangers',
+        ' on a gap year',
+      ];
+    } else if (age <= 45) {
+      const parent = gender === 'woman' ? 'mother' : 'father';
+      pool = [
+        ` and ${parent} of two`,
+        ' who works in a hospital',
+        ' saving for a house',
+        ' who coaches their kid\'s football team',
+        ' who hasn\'t taken a holiday in three years',
+      ];
+    } else if (age <= 65) {
+      pool = [
+        ' counting down to retirement',
+        ' who has three grandchildren',
+        ' who sings in a choir',
+        ' whose children have all left home',
+        ' who recently changed careers',
+      ];
+    } else {
+      const gp = gender === 'woman' ? 'grandmother' : 'grandfather';
+      pool = [
+        ` and ${gp}`,
+        ' who once ran a marathon',
+        ' who still tends their garden every morning',
+        ' who writes letters by hand',
+      ];
+    }
+    return pick(pool);
+  }
+
+  // --- selection ---
+
+  function pickEvent() {
+    if (selectionMode === 'uniform') {
+      return events[Math.floor(Math.random() * events.length)];
+    }
+    if (selectionMode === 'round_robin') {
+      const e = events[roundRobinIndex % events.length];
+      roundRobinIndex++;
+      return e;
+    }
+    return weightedRandom(events, e => e.global_rate_per_year);
+  }
+
+  function pickLocation() {
+    return weightedRandom(locations, l => l.weight);
+  }
+
+  // --- timing ---
+
+  function getIntervalMs(event) {
+    const jitter = 0.7 + Math.random() * 0.6;
+
+    if (timingMode === 'fixed') return FIXED_INTERVAL_MS * jitter;
+
+    const ratePerSec = event.global_rate_per_year / SECONDS_PER_YEAR;
+    const minRate = Math.min(...events.map(e => e.global_rate_per_year));
+    const maxRate = Math.max(...events.map(e => e.global_rate_per_year));
+
+    if (timingMode === 'proportional') {
+      const logMin = Math.log(minRate);
+      const logMax = Math.log(maxRate);
+      const logRate = Math.log(event.global_rate_per_year);
+      const t = logMax > logMin ? (logRate - logMin) / (logMax - logMin) : 0.5;
+      const base = PROPORTIONAL_SLOWEST_MS * (1 - t) + 1500 * t;
+      return base * jitter;
+    }
+
+    if (timingMode === 'realtime') {
+      const realMs = (1 / ratePerSec) * 1000;
+      return Math.min(REALTIME_MAX_MS, Math.max(REALTIME_MIN_MS, realMs)) * jitter;
+    }
+
+    return FIXED_INTERVAL_MS * jitter;
+  }
+
+  // --- rendering ---
+
+  function renderEvent(event, location, person) {
+    const locationStr = `<span class="location">${location.city}, ${location.country}</span>`;
+    const personStr = `<span class="person">${person.text}</span>`;
+
+    let text = event.template
+      .replace('{person}', personStr)
+      .replace('{location}', locationStr)
+      .replace('{name}', `<span class="action">${event.name}</span>`);
+
+    // Replace pronoun placeholders with person's pronouns
+    text = text.replace(/\{they\}/g, person.they);
+    text = text.replace(/\{their\}/g, person.their);
+    text = text.replace(/\{them\}/g, person.them);
+
+    return text;
+  }
+
+  function positionEvent(el) {
+    const vh = window.innerHeight;
+    const duration = SCROLL_DURATIONS[scrollSpeed];
+
+    if (layoutMode === 'stream') {
+      el.style.left = '50%';
+      el.style.transform = 'translateX(-50%)';
+    } else if (layoutMode === 'columns') {
+      const numCols = 3;
+      const col = columnIndex % numCols;
+      columnIndex++;
+      const colWidth = 100 / numCols;
+      const leftPct = col * colWidth + colWidth / 2;
+      el.style.left = leftPct + '%';
+      el.style.transform = 'translateX(-50%)';
+      el.style.maxWidth = (colWidth - 4) + '%';
+    } else if (layoutMode === 'scatter') {
+      // Random horizontal position, with padding to keep readable
+      const leftPct = 10 + Math.random() * 60;
+      el.style.left = leftPct + '%';
+      el.style.maxWidth = '30rem';
+    }
+
+    // Animate from bottom to top
+    el.style.bottom = '0px';
+    el.style.opacity = '0';
+
+    // Use Web Animations API for smooth scroll
+    const animation = el.animate([
+      { bottom: '-3rem', opacity: 0 },
+      { bottom: '3rem',  opacity: 0.85, offset: 0.05 },
+      { bottom: (vh - 80) + 'px', opacity: 0.85, offset: 0.88 },
+      { bottom: (vh + 20) + 'px', opacity: 0 }
+    ], {
+      duration: duration * 1000,
+      easing: 'linear',
+      fill: 'forwards',
+    });
+
+    return animation;
+  }
+
+  function showEvent() {
+    const event = pickEvent();
+    const location = pickLocation();
+    const person = generatePerson(event);
+    const narrative = document.getElementById('narrative');
+
+    const el = document.createElement('p');
+    el.className = 'event';
+    el.dataset.eventId = event.id;
+    el.innerHTML = renderEvent(event, location, person);
+    narrative.appendChild(el);
+
+    // Track visibility
+    visibleCounts[event.id] = (visibleCounts[event.id] || 0) + 1;
+    updateFreqPanel();
+
+    const animation = positionEvent(el);
+
+    animation.onfinish = () => {
+      el.remove();
+      visibleCounts[event.id] = Math.max(0, (visibleCounts[event.id] || 1) - 1);
+      updateFreqPanel();
+    };
+
+    // Status line
+    const ratePerSec = event.global_rate_per_year / SECONDS_PER_YEAR;
+    const statusEl = document.getElementById('status');
+    if (ratePerSec >= 1) {
+      statusEl.textContent = `~${ratePerSec.toFixed(0)}/sec globally`;
+    } else {
+      statusEl.textContent = `~every ${(1 / ratePerSec).toFixed(0)}s globally`;
+    }
+
+    updateDebugInfo(event);
+    scheduleNext(event);
+  }
+
+  function scheduleNext(lastEvent) {
+    if (pendingTimeout) clearTimeout(pendingTimeout);
+    const intervalMs = lastEvent ? getIntervalMs(lastEvent) : FIXED_INTERVAL_MS;
+    pendingTimeout = setTimeout(showEvent, intervalMs);
+  }
+
+  // --- frequency panel ---
+
+  function buildFreqPanel() {
+    const container = document.getElementById('freq-bars');
+    container.innerHTML = '';
+
+    const maxLogRate = Math.max(...events.map(e => Math.log10(e.global_rate_per_year)));
+
+    for (const event of events) {
+      const ratePerSec = event.global_rate_per_year / SECONDS_PER_YEAR;
+      const logPct = (Math.log10(event.global_rate_per_year) / maxLogRate) * 100;
+
+      const row = document.createElement('div');
+      row.className = 'freq-row';
+      row.dataset.eventId = event.id;
+
+      let rateStr;
+      if (ratePerSec >= 1) rateStr = `~${ratePerSec.toFixed(0)}/s`;
+      else rateStr = `~1/${(1 / ratePerSec).toFixed(0)}s`;
+
+      row.innerHTML =
+        `<div class="freq-label">` +
+          `<span>${event.name.replace(/\{their\}/g, 'their').replace(/\{they\}/g, 'they')}</span>` +
+          `<span>${rateStr} <span class="freq-confidence">${event.rate_confidence}</span></span>` +
+        `</div>` +
+        `<div class="freq-bar-bg"><div class="freq-bar" style="width:${logPct}%"></div></div>`;
+
+      container.appendChild(row);
+    }
+  }
+
+  function updateFreqPanel() {
+    const rows = document.querySelectorAll('.freq-row');
+    for (const row of rows) {
+      const eid = row.dataset.eventId;
+      if (visibleCounts[eid] > 0) {
+        row.classList.add('on-screen');
+      } else {
+        row.classList.remove('on-screen');
+      }
+    }
+  }
+
+  // --- about overlay ---
+
+  async function loadAbout() {
+    try {
+      const resp = await fetch(README_URL);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const md = await resp.text();
+      document.getElementById('about-content').innerHTML = renderMarkdown(md);
+    } catch (err) {
+      document.getElementById('about-content').innerHTML =
+        '<p style="color:#666">Could not load README.md</p>';
+    }
+  }
+
+  function renderMarkdown(md) {
+    // Minimal markdown renderer — just enough for our README
+    let html = '';
+    const lines = md.split('\n');
+    let inTable = false;
+    let inPre = false;
+    let tableRows = [];
+
+    function flushTable() {
+      if (!tableRows.length) return '';
+      let t = '<table>';
+      tableRows.forEach((row, i) => {
+        // Skip separator row (---|---)
+        if (/^\|[\s\-:|]+\|$/.test(row.trim())) return;
+        const tag = i === 0 ? 'th' : 'td';
+        const cells = row.split('|').filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
+        t += '<tr>' + cells.map(c => `<${tag}>${c.trim()}</${tag}>`).join('') + '</tr>';
+      });
+      t += '</table>';
+      tableRows = [];
+      return t;
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      if (line.startsWith('```')) {
+        if (inPre) {
+          html += '</code></pre>';
+          inPre = false;
+        } else {
+          html += flushTable();
+          html += '<pre><code>';
+          inPre = true;
+        }
+        continue;
+      }
+
+      if (inPre) {
+        html += line.replace(/</g, '&lt;') + '\n';
+        continue;
+      }
+
+      if (line.startsWith('|')) {
+        if (!inTable) inTable = true;
+        tableRows.push(line);
+        continue;
+      } else if (inTable) {
+        html += flushTable();
+        inTable = false;
+      }
+
+      // Indented code block
+      if (line.startsWith('    ') && !inTable) {
+        html += '<pre><code>' + line.slice(4).replace(/</g, '&lt;') + '</code></pre>';
+        continue;
+      }
+
+      if (line.startsWith('# ')) {
+        html += `<h1>${line.slice(2)}</h1>`;
+      } else if (line.startsWith('## ')) {
+        html += `<h2>${line.slice(3)}</h2>`;
+      } else if (line.startsWith('- ')) {
+        // Collect list
+        let items = [line.slice(2)];
+        while (i + 1 < lines.length && lines[i + 1].startsWith('- ')) {
+          i++;
+          items.push(lines[i].slice(2));
+        }
+        html += '<ul>' + items.map(item => `<li>${inlineMarkdown(item)}</li>`).join('') + '</ul>';
+      } else if (line.trim() === '') {
+        // skip
+      } else {
+        html += `<p>${inlineMarkdown(line)}</p>`;
+      }
+    }
+
+    if (inTable) html += flushTable();
+    return html;
+  }
+
+  function inlineMarkdown(text) {
+    return text
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+  }
+
+  // --- debug panel ---
+
+  function updateDebugInfo(event) {
+    const el = document.getElementById('debug-info');
+    if (!el) return;
+    const ratePerSec = event.global_rate_per_year / SECONDS_PER_YEAR;
+    const intervalMs = getIntervalMs(event);
+    const onScreen = document.querySelectorAll('.event').length;
+    el.textContent =
+      `last: ${event.id} (${ratePerSec.toFixed(2)}/s real) · ` +
+      `next in ~${(intervalMs / 1000).toFixed(1)}s · ` +
+      `on screen: ${onScreen} · ` +
+      `scroll: ${SCROLL_DURATIONS[scrollSpeed]}s`;
+  }
+
+  function initDebug() {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '`' || e.key === '~') {
+        document.body.classList.toggle('debug-open');
+      } else if (e.key === 'f' && !e.ctrlKey && !e.metaKey && !document.body.classList.contains('about-open')) {
+        document.body.classList.toggle('freq-open');
+      } else if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+        document.body.classList.toggle('about-open');
+      }
+    });
+
+    document.getElementById('about-close').addEventListener('click', () => {
+      document.body.classList.remove('about-open');
+    });
+
+    // Timing mode buttons
+    document.querySelectorAll('[data-timing]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        timingMode = btn.dataset.timing;
+        document.querySelectorAll('[data-timing]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Selection mode buttons
+    document.querySelectorAll('[data-selection]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectionMode = btn.dataset.selection;
+        roundRobinIndex = 0;
+        document.querySelectorAll('[data-selection]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Layout mode buttons
+    document.querySelectorAll('[data-layout]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        layoutMode = btn.dataset.layout;
+        document.body.className = document.body.className
+          .replace(/layout-\w+/g, '')
+          .trim() + ` layout-${layoutMode}`;
+        columnIndex = 0;
+        document.querySelectorAll('[data-layout]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Scroll speed buttons
+    document.querySelectorAll('[data-speed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        scrollSpeed = btn.dataset.speed;
+        document.querySelectorAll('[data-speed]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+  }
+
+  // --- init ---
+
+  async function init() {
+    initDebug();
+    loadAbout();
+
+    try {
+      const resp = await fetch(EVENTS_URL);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+
+      events = data.events;
+      locations = data.locations;
+      totalRatePerSecond = events.reduce((s, e) => s + e.global_rate_per_year, 0) / SECONDS_PER_YEAR;
+
+      document.getElementById('status').textContent =
+        `${events.length} events · ${locations.length} locations · ~${totalRatePerSecond.toFixed(0)} events/sec globally`;
+
+      buildFreqPanel();
+      showEvent();
+
+    } catch (err) {
+      document.getElementById('status').textContent = `failed to load: ${err.message}`;
+      console.error(err);
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
